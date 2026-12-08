@@ -1,9 +1,10 @@
 import {
   GROUND_Y,
-  HALLOWEEN,
   JUMP_REACH_TILES,
   MAP_ROWS,
   enemiesForWorld,
+  isChristmas,
+  isHalloween,
   type Edition,
   enemyRole,
   enemyThreatensTile,
@@ -822,6 +823,43 @@ function swoopBatSpawns(
   return [{ x: fallback, tilesUp, kind: 'swoop-bat' }];
 }
 
+function nutcrackerSpawns(
+  rows: readonly string[],
+  width: number,
+  spawnX: number,
+  checkpointXs: readonly number[],
+  fightX: number,
+  blocked: ReadonlySet<number>,
+): EnemySpawn[] {
+  const limit = Math.min(width - 4, fightX - 6);
+  const used = new Set(blocked);
+  const spawned: EnemySpawn[] = [];
+  for (let desired = 22; desired < limit; desired += 26) {
+    if (Math.abs(desired - spawnX) <= 8) {
+      continue;
+    }
+    if (checkpointXs.some((checkpoint) => Math.abs(desired - checkpoint) <= 4)) {
+      continue;
+    }
+    const x = safeFloorX(rows as string[], desired, used);
+    if (x < 12 || x >= limit) {
+      continue;
+    }
+    if (Math.abs(x - spawnX) <= 6) {
+      continue;
+    }
+    if (checkpointXs.some((checkpoint) => Math.abs(x - checkpoint) <= 3)) {
+      continue;
+    }
+    if (spawned.some((spawn) => Math.abs(spawn.x - x) < 8)) {
+      continue;
+    }
+    occupy(used, x, 2);
+    spawned.push({ x, tilesUp: 0, kind: 'nutcracker' });
+  }
+  return spawned;
+}
+
 export function compileCourse(
   world: number,
   stage: number,
@@ -864,7 +902,7 @@ export function compileCourse(
     ...spawn,
     kind: kinds[index] ?? enemiesForWorld(world, edition)[0],
   }));
-  if (edition === 'current' && HALLOWEEN) {
+  if (edition === 'current' && isHalloween()) {
     const fightX = spec.boss ?? spec.mini ?? spec.width;
     enemies.push(
       ...swoopBatSpawns(
@@ -911,6 +949,25 @@ export function compileCourse(
     occupy(puzzleBlocked, x, 1);
     return { x, kind: puzzleKind, height: Math.min(4, 1 + Math.max(stage, secret ? 4 : 0)), width: 1 };
   });
+  if (edition === 'current' && isChristmas() && theme === 'snow') {
+    const nutBlocked = new Set(blocked);
+    for (const puzzle of puzzles) {
+      for (let i = 0; i < puzzle.width; i += 1) {
+        occupy(nutBlocked, puzzle.x + i, 1);
+      }
+    }
+    const fightX = spec.boss ?? spec.mini ?? spec.width;
+    enemies.push(
+      ...nutcrackerSpawns(
+        rows,
+        spec.width,
+        spawnX,
+        checkpoints.map((checkpoint) => checkpoint.x),
+        fightX,
+        nutBlocked,
+      ),
+    );
+  }
   const kind = hazardForTheme(theme);
   const traps: TerrainHazardSpawn[] = trapXs.map((x) => ({
     x,

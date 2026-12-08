@@ -76,6 +76,7 @@ describe('classic v1.0 edition', () => {
       [5, 6],
     ]);
     expect(shopSkins().some((skin) => skin.motif === 'jack-o-lantern')).toBe(false);
+    expect(shopSkins().some((skin) => skin.motif === 'santa-hat')).toBe(false);
     expect(shopSkins().some((skin) => skin.level === '7-1' || skin.level === '8-4')).toBe(false);
     expect(shopSkins().some((skin) => skin.id === 'classic')).toBe(true);
     expect(resumeLevelId(save('8-2', ['1-1', '6-4', '8-2']))).toBe('6-4');
@@ -84,11 +85,13 @@ describe('classic v1.0 edition', () => {
   it('keeps the current campaign when classic mode is off', () => {
     setClassic(false);
     expect(activeCampaignIds()).toHaveLength(32);
-    expect(themeName('castle')).toBe('Hallow Keep');
-    expect(titleTheme()).toBe('castle');
+    expect(themeName('castle')).toBe('Dread Keep');
+    expect(titleTheme()).toBe('snow');
     expect(getLevel('1-1').course.enemies.some((enemy) => enemy.kind === 'meadow-frog')).toBe(true);
     expect(getLevel('1-2').course.noclipTile).toBeTypeOf('number');
-    expect(getLevel('1-1').course.enemies.some((enemy) => enemy.kind === 'swoop-bat')).toBe(true);
+    expect(getLevel('1-1').course.enemies.some((enemy) => enemy.kind === 'swoop-bat')).toBe(false);
+    expect(getLevel('1-1').course.enemies.some((enemy) => enemy.kind === 'nutcracker')).toBe(false);
+    expect(getLevel('2-1').course.enemies.some((enemy) => enemy.kind === 'nutcracker')).toBe(true);
     expect(nextLevelId('6-4')).toBe('7-1');
     expect(boatWorldPairs()).toHaveLength(7);
   });

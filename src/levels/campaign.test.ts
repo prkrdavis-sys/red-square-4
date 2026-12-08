@@ -3,7 +3,6 @@ import {
   BOSS_KINDS,
   CAMPAIGN_LEVEL_IDS,
   GROUND_Y,
-  HALLOWEEN,
   JUMP_HEIGHT_TILES,
   JUMP_REACH_TILES,
   MAP_ROWS,
@@ -17,6 +16,8 @@ import {
   THEMES,
   TILE,
   enemyRole,
+  isChristmas,
+  isHalloween,
   enemyThreatensTile,
   enemiesForWorld,
   hazardForTheme,
@@ -32,7 +33,8 @@ import { miniBossTextureKey, worldBossTextureKey } from '../systems/characters';
 import { getLevel } from './worlds';
 
 function biomeEnemyCount(id: LevelId): number {
-  return getLevel(id).course.enemies.filter((enemy) => enemy.kind !== 'swoop-bat').length;
+  return getLevel(id).course.enemies.filter((enemy) => enemy.kind !== 'swoop-bat' && enemy.kind !== 'nutcracker')
+    .length;
 }
 import { bossSafeLandingX, getArenaLayout, type ArenaKeep } from './arena';
 import type { LevelDef } from './worlds';
@@ -345,22 +347,40 @@ describe('biome campaign compilation', () => {
   it('keeps each enemy roster exclusive to its biome', () => {
     for (const id of CAMPAIGN_LEVEL_IDS) {
       const { world } = parseLevelId(id);
+      const level = getLevel(id);
       const allowed = new Set<string>(enemiesForWorld(world));
-      if (HALLOWEEN) {
+      if (isHalloween()) {
         allowed.add('swoop-bat');
       }
-      expect(getLevel(id).course.enemies.every((enemy) => allowed.has(enemy.kind))).toBe(true);
+      if (isChristmas() && level.theme === 'snow') {
+        allowed.add('nutcracker');
+      }
+      expect(level.course.enemies.every((enemy) => allowed.has(enemy.kind))).toBe(true);
     }
   });
 
-  it('adds a swoop bat the player can track on every course', () => {
-    if (!HALLOWEEN) {
-      return;
-    }
+  it('adds a swoop bat the player can track on every course during halloween', () => {
     for (const id of [...CAMPAIGN_LEVEL_IDS, ...SECRET_LEVEL_IDS]) {
       const bats = getLevel(id).course.enemies.filter((enemy) => enemy.kind === 'swoop-bat');
+      if (!isHalloween()) {
+        expect(bats, id).toHaveLength(0);
+        continue;
+      }
       expect(bats.length, id).toBeGreaterThan(0);
       expect(bats.every((bat) => bat.tilesUp > 0), id).toBe(true);
+    }
+  });
+
+  it('marches nutcrackers only on snow courses during christmas', () => {
+    for (const id of [...CAMPAIGN_LEVEL_IDS, ...SECRET_LEVEL_IDS]) {
+      const level = getLevel(id);
+      const nuts = level.course.enemies.filter((enemy) => enemy.kind === 'nutcracker');
+      if (isChristmas() && level.theme === 'snow') {
+        expect(nuts.length, id).toBeGreaterThan(0);
+        expect(nuts.every((nut) => nut.tilesUp === 0), id).toBe(true);
+        continue;
+      }
+      expect(nuts, id).toHaveLength(0);
     }
   });
 });

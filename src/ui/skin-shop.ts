@@ -1,6 +1,7 @@
 import { parseLevelId } from '../config';
 import {
   isBossRewardSkin,
+  HOLLY_SKIN_ID,
   PUMPKIN_SKIN_ID,
   skinShopStatus,
   type SkinDef,
@@ -205,6 +206,9 @@ function hintFor(skin: SkinDef, tone: SkinShopTone, coins: number): string {
 function readyHint(skin: SkinDef): string {
   if (skin.id === PUMPKIN_SKIN_ID) {
     return 'A Halloween gift';
+  }
+  if (skin.id === HOLLY_SKIN_ID) {
+    return 'A Christmas gift';
   }
   if (!skin.level) {
     return 'Available from the start';

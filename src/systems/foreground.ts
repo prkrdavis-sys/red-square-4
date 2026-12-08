@@ -1,5 +1,15 @@
 import Phaser from 'phaser';
-import { ALL_THEMES, GAME_HEIGHT, GAME_WIDTH, isHalloween, TILE, type Theme } from '../config';
+import {
+  ALL_THEMES,
+  GAME_HEIGHT,
+  GAME_WIDTH,
+  activeSeason,
+  isChristmas,
+  isHalloween,
+  TILE,
+  type Season,
+  type Theme,
+} from '../config';
 
 /** Near-camera dressing may never rise more than three tiles off the bottom of the view. */
 export const FOREGROUND_MAX_TILES = 3;
@@ -281,21 +291,119 @@ function halloweenExtras(theme: Theme): PropSpec[] {
   }
 }
 
-function kitFor(theme: Theme, halloween: boolean): PropSpec[] {
-  const base = baseKit(theme);
-  if (!halloween) {
-    return base;
+const CHRISTMAS_PRESENT: PropSpec = {
+  id: 'present',
+  w: 64,
+  h: 58,
+  motion: 'still',
+  alpha: 0.96,
+  weight: 2.4,
+  footprint: 1,
+  size: 'small',
+};
+const CHRISTMAS_CANE: PropSpec = {
+  id: 'cane',
+  w: 40,
+  h: 96,
+  motion: 'still',
+  alpha: 0.96,
+  weight: 2.2,
+  footprint: 1,
+  size: 'small',
+};
+
+function christmasExtras(theme: Theme): PropSpec[] {
+  const shared = [CHRISTMAS_PRESENT, CHRISTMAS_CANE];
+  switch (theme) {
+    case 'grass':
+      return [
+        ...shared,
+        { id: 'wreath-post', w: 72, h: 150, motion: 'still', alpha: 0.94, weight: 1.5, footprint: 1, size: 'large' },
+        { id: 'yard-fir', w: 96, h: 168, motion: 'sway', alpha: 0.94, weight: 1.6, footprint: 2, size: 'large' },
+      ];
+    case 'snow':
+      return [
+        { ...CHRISTMAS_PRESENT, weight: 2.2 },
+        { ...CHRISTMAS_CANE, weight: 2.2 },
+        { id: 'lit-fir', w: 108, h: 180, motion: 'sway', alpha: 0.96, weight: 2.6, footprint: 2, size: 'large' },
+        { id: 'lamp-post', w: 64, h: 176, motion: 'flicker', alpha: 0.94, weight: 2.2, footprint: 1, size: 'large' },
+        { id: 'sleigh-prop', w: 120, h: 78, motion: 'still', alpha: 0.96, weight: 2.4, footprint: 2, size: 'small' },
+        { id: 'stocking-post', w: 70, h: 132, motion: 'sway', alpha: 0.94, weight: 2.1, footprint: 1, size: 'large' },
+      ];
+    case 'desert':
+      return [
+        ...shared,
+        { id: 'cactus-lights', w: 84, h: 156, motion: 'sway', alpha: 0.92, weight: 1.6, footprint: 2, size: 'large' },
+        { id: 'dune-star', w: 72, h: 120, motion: 'still', alpha: 0.94, weight: 1.4, footprint: 1, size: 'large' },
+      ];
+    case 'ocean':
+      return [
+        ...shared,
+        { id: 'wreath-buoy', w: 70, h: 128, motion: 'bob', alpha: 0.92, weight: 1.5, footprint: 1, size: 'large' },
+        { id: 'drift-gift', w: 68, h: 64, motion: 'bob', alpha: 0.94, weight: 1.6, footprint: 1, size: 'small' },
+      ];
+    case 'castle':
+      return [
+        { ...CHRISTMAS_PRESENT, weight: 2.4 },
+        { ...CHRISTMAS_CANE, weight: 2.2 },
+        { id: 'gate-wreath', w: 78, h: 140, motion: 'still', alpha: 0.94, weight: 1.8, footprint: 1, size: 'large' },
+        { id: 'garland', w: 120, h: 64, motion: 'sway', alpha: 0.9, weight: 1.6, footprint: 2, size: 'small' },
+        { id: 'yule-lantern', w: 54, h: 160, motion: 'flicker', alpha: 0.92, weight: 1.5, footprint: 1, size: 'large' },
+      ];
+    case 'rainforest':
+      return [
+        ...shared,
+        { id: 'trunk-bow', w: 80, h: 150, motion: 'sway', alpha: 0.92, weight: 1.5, footprint: 2, size: 'large' },
+        { id: 'vine-lights', w: 88, h: 160, motion: 'flicker', alpha: 0.9, weight: 1.5, footprint: 2, size: 'large' },
+      ];
+    case 'beach':
+      return [
+        ...shared,
+        { id: 'palm-lights', w: 100, h: 170, motion: 'sway', alpha: 0.92, weight: 1.6, footprint: 2, size: 'large' },
+        { id: 'sand-gift', w: 80, h: 64, motion: 'still', alpha: 0.95, weight: 1.5, footprint: 2, size: 'small' },
+      ];
+    case 'rainy-city':
+      return [
+        ...shared,
+        { id: 'shop-wreath', w: 78, h: 140, motion: 'sway', alpha: 0.92, weight: 1.5, footprint: 1, size: 'large' },
+        { id: 'neon-tree', w: 90, h: 160, motion: 'flicker', alpha: 0.9, weight: 1.6, footprint: 2, size: 'large' },
+      ];
+    case 'backrooms':
+      return [
+        ...shared,
+        { id: 'damp-garland', w: 120, h: 56, motion: 'sway', alpha: 0.82, weight: 1.4, footprint: 2, size: 'small' },
+        { id: 'wet-present', w: 68, h: 60, motion: 'still', alpha: 0.9, weight: 1.6, footprint: 1, size: 'small' },
+      ];
+    default: {
+      const neverTheme: never = theme;
+      return neverTheme;
+    }
   }
-  return [...base, ...halloweenExtras(theme)];
 }
 
-/** Prop ids for a theme, with or without the seasonal set. */
-export function foregroundPropIds(theme: Theme, halloween = isHalloween()): readonly string[] {
-  return kitFor(theme, halloween).map((spec) => spec.id);
+function kitFor(theme: Theme, season: Season): PropSpec[] {
+  const base = baseKit(theme);
+  switch (season) {
+    case 'halloween':
+      return [...base, ...halloweenExtras(theme)];
+    case 'christmas':
+      return [...base, ...christmasExtras(theme)];
+    case 'none':
+      return base;
+    default: {
+      const neverSeason: never = season;
+      return neverSeason;
+    }
+  }
+}
+
+/** Prop ids for a theme, with the everyday kit or a seasonal set. */
+export function foregroundPropIds(theme: Theme, season: Season = activeSeason()): readonly string[] {
+  return kitFor(theme, season).map((spec) => spec.id);
 }
 
 function specsFor(theme: Theme): PropSpec[] {
-  return kitFor(theme, isHalloween());
+  return kitFor(theme, activeSeason());
 }
 
 function paintLip(ctx: CanvasRenderingContext2D, theme: Theme): void {
@@ -333,6 +441,7 @@ function paintLip(ctx: CanvasRenderingContext2D, theme: Theme): void {
     }
   }
   paintHalloweenFringe(ctx);
+  paintChristmasFringe(ctx);
 }
 
 function paintProp(ctx: CanvasRenderingContext2D, theme: Theme, id: string, w: number, h: number): void {
@@ -1072,6 +1181,491 @@ function paintHalloweenFringe(ctx: CanvasRenderingContext2D): void {
   }
 }
 
+function paintChristmasFringe(ctx: CanvasRenderingContext2D): void {
+  if (!isChristmas()) {
+    return;
+  }
+  for (const spot of [40, 128, 214, 300]) {
+    wrapDraw(spot, LIP_W, 18, (ox) => {
+      paintCane(ctx, spot + ox, LIP_H + 8);
+      paintHolly(ctx, spot + ox + 22, LIP_H - 22, 8);
+    });
+  }
+}
+
+function paintPresent(ctx: CanvasRenderingContext2D, cx: number, h: number, damp: boolean): void {
+  const top = h - 46;
+  ctx.fillStyle = css(damp ? 0x7a2830 : 0xc42832);
+  ctx.fillRect(cx - 22, top + 12, 44, 32);
+  ctx.fillStyle = css(0xf6f1e4);
+  ctx.fillRect(cx - 4, top + 12, 8, 32);
+  ctx.fillRect(cx - 22, top + 24, 44, 7);
+  ctx.strokeStyle = css(0x1f8a3a);
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx - 12, top + 8);
+  ctx.quadraticCurveTo(cx - 2, top - 4, cx, top + 10);
+  ctx.moveTo(cx + 12, top + 6);
+  ctx.quadraticCurveTo(cx + 2, top - 6, cx, top + 10);
+  ctx.stroke();
+  ctx.fillStyle = css(0x1f8a3a);
+  fillEllipse(ctx, cx, top + 8, 7, 5);
+  if (damp) {
+    ctx.fillStyle = css(0x9fd4ff, 0.4);
+    fillEllipse(ctx, cx + 8, top + 30, 8, 4);
+  }
+}
+
+function paintCane(ctx: CanvasRenderingContext2D, cx: number, h: number): void {
+  ctx.strokeStyle = css(0xf7f4ee);
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx + 2, h - 6);
+  ctx.lineTo(cx + 2, 26);
+  ctx.arc(cx - 8, 26, 10, 0, Math.PI, true);
+  ctx.stroke();
+  ctx.strokeStyle = css(0xd02028);
+  ctx.lineWidth = 7;
+  for (let y = 34; y < h - 10; y += 16) {
+    ctx.beginPath();
+    ctx.moveTo(cx + 2, y);
+    ctx.lineTo(cx + 2, y + 7);
+    ctx.stroke();
+  }
+}
+
+function paintHolly(ctx: CanvasRenderingContext2D, x: number, y: number, scale: number): void {
+  ctx.fillStyle = css(0x1f8a3a);
+  fillEllipse(ctx, x - scale, y, scale * 1.3, scale * 0.7);
+  fillEllipse(ctx, x + scale, y, scale * 1.3, scale * 0.7);
+  ctx.fillStyle = css(0xd02028);
+  fillCircle(ctx, x, y + scale * 0.2, scale * 0.45);
+}
+
+function paintWreath(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  ctx.strokeStyle = css(0x1f8a3a);
+  ctx.lineWidth = Math.max(4, r * 0.38);
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = css(0xd02028);
+  fillCircle(ctx, x, y + r * 0.72, r * 0.22);
+  fillCircle(ctx, x - r * 0.28, y + r * 0.62, r * 0.16);
+  ctx.fillStyle = css(0xc42832);
+  ctx.beginPath();
+  ctx.moveTo(x, y + r + 2);
+  ctx.lineTo(x - r * 0.45, y + r + r * 0.7);
+  ctx.lineTo(x - r * 0.08, y + r);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x, y + r + 2);
+  ctx.lineTo(x + r * 0.45, y + r + r * 0.7);
+  ctx.lineTo(x + r * 0.08, y + r);
+  ctx.fill();
+}
+
+function paintLitFir(ctx: CanvasRenderingContext2D, cx: number, h: number): void {
+  ctx.fillStyle = css(0x6a3a18);
+  ctx.fillRect(cx - 5, h - 24, 10, 24);
+  ctx.fillStyle = css(0x146b32);
+  ctx.beginPath();
+  ctx.moveTo(cx, 6);
+  ctx.lineTo(cx + 26, h * 0.48);
+  ctx.lineTo(cx - 26, h * 0.48);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = css(0x1f8a3a);
+  ctx.beginPath();
+  ctx.moveTo(cx, h * 0.28);
+  ctx.lineTo(cx + 36, h - 22);
+  ctx.lineTo(cx - 36, h - 22);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = css(0xffe36a);
+  fillCircle(ctx, cx, 8, 4);
+  const lights: Array<[number, number, number]> = [
+    [cx - 8, h * 0.32, 0xffd24a],
+    [cx + 10, h * 0.46, 0xe03030],
+    [cx - 14, h * 0.62, 0x4aa0ff],
+    [cx + 12, h * 0.7, 0xffffff],
+    [cx - 4, h * 0.78, 0xffd24a],
+  ];
+  for (const [x, y, color] of lights) {
+    ctx.fillStyle = css(color);
+    fillCircle(ctx, x, y, 3);
+  }
+}
+
+function paintChristmasProp(
+  ctx: CanvasRenderingContext2D,
+  theme: Theme,
+  id: string,
+  w: number,
+  h: number,
+): boolean {
+  const cx = w / 2;
+  if (id === 'present' || id === 'drift-gift') {
+    paintPresent(ctx, cx, h, false);
+    return true;
+  }
+  if (id === 'cane') {
+    paintCane(ctx, cx, h);
+    return true;
+  }
+  if (id === 'wet-present') {
+    paintPresent(ctx, cx, h, true);
+    return true;
+  }
+  switch (theme) {
+    case 'grass':
+      return paintGrassChristmas(ctx, id, cx, h);
+    case 'snow':
+      return paintSnowChristmas(ctx, id, cx, h);
+    case 'desert':
+      return paintDesertChristmas(ctx, id, cx, h);
+    case 'ocean':
+      return paintOceanChristmas(ctx, id, cx, h);
+    case 'castle':
+      return paintCastleChristmas(ctx, id, cx, h);
+    case 'rainforest':
+      return paintRainforestChristmas(ctx, id, cx, h);
+    case 'beach':
+      return paintBeachChristmas(ctx, id, cx, w, h);
+    case 'rainy-city':
+      return paintCityChristmas(ctx, id, cx, h);
+    case 'backrooms':
+      return paintBackroomsChristmas(ctx, id, cx, w, h);
+    default: {
+      const neverTheme: never = theme;
+      return neverTheme;
+    }
+  }
+}
+
+function paintGrassChristmas(ctx: CanvasRenderingContext2D, id: string, cx: number, h: number): boolean {
+  switch (id) {
+    case 'wreath-post':
+      ctx.fillStyle = css(0x6a3a18);
+      ctx.fillRect(cx - 4, 36, 8, h - 36);
+      paintWreath(ctx, cx, 48, 22);
+      return true;
+    case 'yard-fir':
+      paintLitFir(ctx, cx, h);
+      return true;
+    default:
+      return false;
+  }
+}
+
+function paintSnowChristmas(ctx: CanvasRenderingContext2D, id: string, cx: number, h: number): boolean {
+  switch (id) {
+    case 'lit-fir':
+      paintLitFir(ctx, cx, h);
+      ctx.fillStyle = css(0xf4fbff);
+      fillEllipse(ctx, cx, h - 6, 34, 8);
+      return true;
+    case 'lamp-post':
+      ctx.fillStyle = css(0x2a241c);
+      ctx.fillRect(cx - 3, 28, 6, h - 28);
+      ctx.fillRect(cx - 16, h - 8, 32, 8);
+      ctx.fillStyle = css(0x1a1612);
+      ctx.fillRect(cx - 3, 22, 28, 5);
+      ctx.fillStyle = css(0xffe08a, 0.35);
+      fillCircle(ctx, cx + 22, 36, 16);
+      ctx.fillStyle = css(0xfff1b0);
+      fillCircle(ctx, cx + 22, 34, 7);
+      paintHolly(ctx, cx + 8, 48, 6);
+      return true;
+    case 'sleigh-prop':
+      ctx.fillStyle = css(0x8b1e24);
+      ctx.beginPath();
+      ctx.moveTo(cx - 40, h - 28);
+      ctx.lineTo(cx + 36, h - 28);
+      ctx.quadraticCurveTo(cx + 48, h - 28, cx + 40, h - 14);
+      ctx.lineTo(cx - 28, h - 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = css(0xf6f1e4);
+      ctx.fillRect(cx - 8, h - 46, 22, 16);
+      ctx.fillStyle = css(0x1f8a3a);
+      ctx.fillRect(cx + 1, h - 46, 4, 16);
+      ctx.strokeStyle = css(0xc8d0d8);
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx - 36, h - 12);
+      ctx.quadraticCurveTo(cx - 10, h - 4, cx + 8, h - 12);
+      ctx.moveTo(cx - 4, h - 12);
+      ctx.quadraticCurveTo(cx + 18, h - 4, cx + 40, h - 12);
+      ctx.stroke();
+      return true;
+    case 'stocking-post':
+      ctx.fillStyle = css(0x5a4632);
+      ctx.fillRect(cx - 28, 18, 56, 8);
+      ctx.fillStyle = css(0xc42832);
+      ctx.fillRect(cx - 16, 26, 16, 36);
+      ctx.fillRect(cx + 6, 26, 16, 36);
+      ctx.fillStyle = css(0xf6f1e4);
+      ctx.fillRect(cx - 16, 26, 16, 8);
+      ctx.fillRect(cx + 6, 26, 16, 8);
+      ctx.fillStyle = css(0x1f8a3a);
+      fillEllipse(ctx, cx - 4, 62, 8, 6);
+      fillEllipse(ctx, cx + 18, 62, 8, 6);
+      return true;
+    default:
+      return false;
+  }
+}
+
+function paintDesertChristmas(ctx: CanvasRenderingContext2D, id: string, cx: number, h: number): boolean {
+  switch (id) {
+    case 'cactus-lights':
+      ctx.fillStyle = css(0x2f8a32);
+      ctx.fillRect(cx - 8, 28, 16, h - 28);
+      ctx.fillRect(cx - 28, 58, 22, 10);
+      ctx.fillRect(cx + 8, 78, 22, 10);
+      ctx.fillRect(cx - 28, 40, 10, 28);
+      ctx.fillRect(cx + 18, 60, 10, 28);
+      for (const [x, y, color] of [
+        [cx, 40, 0xffd24a],
+        [cx - 22, 56, 0xe03030],
+        [cx + 22, 86, 0x4aa0ff],
+        [cx, 90, 0xffffff],
+      ] as Array<[number, number, number]>) {
+        ctx.fillStyle = css(color);
+        fillCircle(ctx, x, y, 3);
+      }
+      return true;
+    case 'dune-star':
+      ctx.fillStyle = css(0xc9953f);
+      fillEllipse(ctx, cx, h - 16, 28, 10);
+      ctx.fillStyle = css(0x6a3a18);
+      ctx.fillRect(cx - 2, 36, 4, h - 52);
+      ctx.fillStyle = css(0xffe36a);
+      ctx.beginPath();
+      ctx.moveTo(cx, 8);
+      ctx.lineTo(cx + 8, 28);
+      ctx.lineTo(cx + 28, 28);
+      ctx.lineTo(cx + 12, 40);
+      ctx.lineTo(cx + 18, 60);
+      ctx.lineTo(cx, 48);
+      ctx.lineTo(cx - 18, 60);
+      ctx.lineTo(cx - 12, 40);
+      ctx.lineTo(cx - 28, 28);
+      ctx.lineTo(cx - 8, 28);
+      ctx.closePath();
+      ctx.fill();
+      return true;
+    default:
+      return false;
+  }
+}
+
+function paintOceanChristmas(ctx: CanvasRenderingContext2D, id: string, cx: number, h: number): boolean {
+  switch (id) {
+    case 'wreath-buoy':
+      ctx.fillStyle = css(0xc42832);
+      fillEllipse(ctx, cx, h - 70, 16, 22);
+      ctx.fillStyle = css(0xf6f1e4);
+      ctx.fillRect(cx - 16, h - 72, 32, 6);
+      ctx.strokeStyle = css(0x8a5a22);
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(cx, h - 48);
+      ctx.lineTo(cx, h - 8);
+      ctx.stroke();
+      paintWreath(ctx, cx, h - 96, 18);
+      return true;
+    default:
+      return false;
+  }
+}
+
+function paintCastleChristmas(ctx: CanvasRenderingContext2D, id: string, cx: number, h: number): boolean {
+  switch (id) {
+    case 'gate-wreath':
+      ctx.fillStyle = css(0x2a1c32);
+      ctx.fillRect(cx - 6, 20, 12, h - 20);
+      ctx.fillRect(cx - 22, h - 10, 44, 10);
+      paintWreath(ctx, cx, 58, 24);
+      return true;
+    case 'garland':
+      ctx.strokeStyle = css(0x1f8a3a);
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(8, 18);
+      ctx.quadraticCurveTo(cx, 48, ctx.canvas.width - 8, 16);
+      ctx.stroke();
+      for (const x of [24, cx, ctx.canvas.width - 24]) {
+        ctx.fillStyle = css(0xffe36a);
+        fillCircle(ctx, x, 30, 4);
+        paintHolly(ctx, x, 40, 6);
+      }
+      return true;
+    case 'yule-lantern':
+      ctx.fillStyle = css(0x2a241c);
+      ctx.fillRect(cx - 3, 24, 6, h - 24);
+      ctx.fillStyle = css(0x1a1612);
+      ctx.fillRect(cx - 12, 16, 24, 8);
+      ctx.fillStyle = css(0xc42832, 0.85);
+      ctx.fillRect(cx - 8, 28, 7, 12);
+      ctx.fillStyle = css(0x1f8a3a, 0.85);
+      ctx.fillRect(cx + 1, 28, 7, 12);
+      ctx.fillStyle = css(0xffe08a, 0.9);
+      fillCircle(ctx, cx, 48, 5);
+      paintHolly(ctx, cx + 10, 36, 5);
+      return true;
+    default:
+      return false;
+  }
+}
+
+function paintRainforestChristmas(ctx: CanvasRenderingContext2D, id: string, cx: number, h: number): boolean {
+  switch (id) {
+    case 'trunk-bow':
+      ctx.fillStyle = css(0x5a3a22);
+      ctx.fillRect(cx - 10, 10, 20, h - 10);
+      ctx.fillStyle = css(0xc42832);
+      ctx.beginPath();
+      ctx.moveTo(cx, 48);
+      ctx.lineTo(cx - 22, 70);
+      ctx.lineTo(cx - 4, 52);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(cx, 48);
+      ctx.lineTo(cx + 22, 70);
+      ctx.lineTo(cx + 4, 52);
+      ctx.fill();
+      ctx.fillStyle = css(0xffe36a);
+      fillCircle(ctx, cx, 50, 5);
+      paintHolly(ctx, cx, 34, 7);
+      return true;
+    case 'vine-lights':
+      ctx.strokeStyle = css(0x2f6a28);
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(cx - 20, 8);
+      ctx.quadraticCurveTo(cx + 10, h * 0.45, cx - 8, h - 8);
+      ctx.stroke();
+      for (const [x, y, color] of [
+        [cx - 12, 28, 0xffd24a],
+        [cx + 4, 62, 0xe03030],
+        [cx - 2, 100, 0x4aa0ff],
+        [cx + 2, 136, 0xffffff],
+      ] as Array<[number, number, number]>) {
+        ctx.fillStyle = css(color);
+        fillCircle(ctx, x, y, 3.5);
+      }
+      return true;
+    default:
+      return false;
+  }
+}
+
+function paintBeachChristmas(
+  ctx: CanvasRenderingContext2D,
+  id: string,
+  cx: number,
+  w: number,
+  h: number,
+): boolean {
+  switch (id) {
+    case 'palm-lights':
+      ctx.strokeStyle = css(0x8a5a22);
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(cx, h - 8);
+      ctx.quadraticCurveTo(cx + 8, h * 0.4, cx - 6, 28);
+      ctx.stroke();
+      ctx.fillStyle = css(0x2f8a32);
+      for (const rot of [-0.8, -0.2, 0.4, 1]) {
+        ctx.save();
+        ctx.translate(cx - 6, 28);
+        ctx.rotate(rot);
+        ctx.beginPath();
+        ctx.ellipse(18, 0, 22, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      for (const [x, y, color] of [
+        [cx, 48, 0xffd24a],
+        [cx + 6, 80, 0xe03030],
+        [cx - 2, 112, 0xffffff],
+      ] as Array<[number, number, number]>) {
+        ctx.fillStyle = css(color);
+        fillCircle(ctx, x, y, 3);
+      }
+      return true;
+    case 'sand-gift':
+      ctx.fillStyle = css(0xf4d890);
+      fillEllipse(ctx, cx, h - 10, w * 0.4, 10);
+      paintPresent(ctx, cx, h - 6, false);
+      return true;
+    default:
+      return false;
+  }
+}
+
+function paintCityChristmas(ctx: CanvasRenderingContext2D, id: string, cx: number, h: number): boolean {
+  switch (id) {
+    case 'shop-wreath':
+      ctx.fillStyle = css(0x29344b);
+      ctx.fillRect(cx - 16, 8, 32, h - 8);
+      ctx.fillStyle = css(0x63e8ff, 0.35);
+      ctx.fillRect(cx - 10, 18, 20, 28);
+      paintWreath(ctx, cx, 78, 20);
+      return true;
+    case 'neon-tree':
+      ctx.strokeStyle = css(0x39f0a0);
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx, 10);
+      ctx.lineTo(cx + 28, h - 24);
+      ctx.lineTo(cx - 28, h - 24);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx, 48);
+      ctx.lineTo(cx + 36, h - 16);
+      ctx.lineTo(cx - 36, h - 16);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.strokeStyle = css(0xff5ad5);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = css(0xff5ad5);
+      fillCircle(ctx, cx, 12, 4);
+      return true;
+    default:
+      return false;
+  }
+}
+
+function paintBackroomsChristmas(
+  ctx: CanvasRenderingContext2D,
+  id: string,
+  cx: number,
+  w: number,
+  h: number,
+): boolean {
+  switch (id) {
+    case 'damp-garland':
+      ctx.strokeStyle = css(0x6a8a48, 0.8);
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(6, 16);
+      ctx.quadraticCurveTo(cx, h - 8, w - 6, 14);
+      ctx.stroke();
+      ctx.fillStyle = css(0xc8b060, 0.7);
+      for (const x of [20, cx, w - 20]) {
+        fillCircle(ctx, x, 22, 3);
+      }
+      return true;
+    default:
+      return false;
+  }
+}
+
 function paintSeasonalProp(
   ctx: CanvasRenderingContext2D,
   theme: Theme,
@@ -1086,6 +1680,9 @@ function paintSeasonalProp(
   }
   if (id === 'jack') {
     paintPumpkinProp(ctx, cx, h, true);
+    return true;
+  }
+  if (paintChristmasProp(ctx, theme, id, w, h)) {
     return true;
   }
   switch (theme) {
@@ -2408,10 +3005,12 @@ export class Foreground {
         .setFlipX(rand() > 0.5);
       attachMotion(scene, sprite, spec.motion, Math.floor(rand() * 4000), scale);
       const castlePacked = theme === 'castle' && isHalloween();
-      const seasonal = isHalloween() && !castlePacked;
-      const gap = castlePacked ? 16 : seasonal ? 24 : 36;
-      const jitter = castlePacked ? 28 : seasonal ? 48 : 70;
-      const overlap = castlePacked ? 0.55 : seasonal ? 0.64 : 0.72;
+      const snowPacked = theme === 'snow' && isChristmas();
+      const packed = castlePacked || snowPacked;
+      const seasonal = (isHalloween() || isChristmas()) && !packed;
+      const gap = packed ? 16 : seasonal ? 24 : 36;
+      const jitter = packed ? 28 : seasonal ? 48 : 70;
+      const overlap = packed ? 0.55 : seasonal ? 0.64 : 0.72;
       x += spec.w * scale * overlap + gap + rand() * jitter;
     }
   }

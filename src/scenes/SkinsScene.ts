@@ -111,7 +111,7 @@ export class SkinsScene extends Phaser.Scene {
       this.chips.push(this.makeChip(x, filterY, chipW, chipH, filter));
     });
 
-    this.catalog = shopSkins();
+    this.catalog = shopSkins(save);
     this.catalog.forEach((skin, i) => {
       this.cells.push(this.makeCell(skin, i));
     });

@@ -429,6 +429,7 @@ let musicGain: GainNode | null = null;
 let currentTheme: Theme | null = null;
 let pendingTheme: Theme = 'grass';
 let musicDuck = 1;
+let musicHeld = false;
 
 const recordedBuffers = new WeakMap<AudioContext, Map<Theme, AudioBuffer>>();
 const recordedLoads = new WeakMap<AudioContext, Map<Theme, Promise<AudioBuffer | null>>>();
@@ -550,6 +551,9 @@ function prefetchRecordedThemes(): void {
 }
 
 function startTheme(theme: Theme): void {
+  if (musicHeld) {
+    return;
+  }
   if (!loadSettings().music) {
     stopMusicSource();
     return;
@@ -569,7 +573,7 @@ function startTheme(theme: Theme): void {
       return;
     }
     void loadRecordedTheme(context, theme).then((buffer) => {
-      if (pendingTheme !== theme || !loadSettings().music) {
+      if (musicHeld || pendingTheme !== theme || !loadSettings().music) {
         return;
       }
       playBuffer(context, theme, buffer ?? themeBuffer(context, theme));
@@ -580,6 +584,10 @@ function startTheme(theme: Theme): void {
 }
 
 function syncMusic(): void {
+  if (musicHeld) {
+    stopMusicSource();
+    return;
+  }
   if (!loadSettings().music) {
     stopMusicSource();
     return;
@@ -657,6 +665,16 @@ export const audio = {
   setMusicDuck(amount: number): void {
     musicDuck = Math.min(1, Math.max(0, amount));
     applyMusicMix();
+  },
+
+  /** While held, theme playback stays stopped. Releasing resumes the pending theme. */
+  holdMusic(held: boolean): void {
+    musicHeld = held;
+    if (held) {
+      stopMusicSource();
+      return;
+    }
+    syncMusic();
   },
 
   /** Heavy barefoot thump; `loudness` 0-1 comes from how close the stalker is. */

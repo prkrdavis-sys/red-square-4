@@ -32,8 +32,15 @@ export function launchVelocity(gravity: number, heightTiles: number): number {
 export const STOMP_BOUNCE_VELOCITY = launchVelocity(1800, STOMP_BOUNCE_HEIGHT_TILES);
 export const RANGED_ATTACK_RANGE = 620;
 
-/** Seasonal makeover. Flip off to restore the meadow title and Dread Keep. */
-export const HALLOWEEN = true;
+/**
+ * Seasonal makeover. Only one season should be on.
+ * Next October: set CHRISTMAS to false and HALLOWEEN to true.
+ * Both off restores the meadow title and the everyday worlds.
+ */
+export const HALLOWEEN = false;
+export const CHRISTMAS = true;
+
+export type Season = 'halloween' | 'christmas' | 'none';
 
 /** Worlds in the six-world v1.0 edition. Later islands stay in the current game only. */
 export const CLASSIC_WORLD_COUNT = 6;
@@ -44,9 +51,28 @@ export function activeEdition(): Edition {
   return isClassicMode() ? 'classic' : 'current';
 }
 
-/** Halloween dressing ships with the current game. Classic mode forces the old look. */
+/** Active seasonal layer. Classic mode forces the everyday look. Christmas wins if both flags are on. */
+export function activeSeason(): Season {
+  if (isClassicMode()) {
+    return 'none';
+  }
+  if (CHRISTMAS) {
+    return 'christmas';
+  }
+  if (HALLOWEEN) {
+    return 'halloween';
+  }
+  return 'none';
+}
+
+/** Halloween dressing, shelved until next year. Classic mode forces the old look. */
 export function isHalloween(): boolean {
-  return HALLOWEEN && !isClassicMode();
+  return activeSeason() === 'halloween';
+}
+
+/** Christmas dressing ships with the current game. Classic mode forces the old look. */
+export function isChristmas(): boolean {
+  return activeSeason() === 'christmas';
 }
 
 export const START_LIVES = 3;
@@ -74,9 +100,21 @@ export function activeThemes(edition: Edition = activeEdition()): readonly Theme
   return THEMES;
 }
 
-/** Title backdrop and song. Classic mode is the meadow; the current game is the Halloween keep. */
+/** Title backdrop and song. Classic mode is the meadow; Christmas is the snow world; Halloween is the keep. */
 export function titleTheme(): Theme {
-  return isHalloween() ? 'castle' : 'grass';
+  const season = activeSeason();
+  switch (season) {
+    case 'christmas':
+      return 'snow';
+    case 'halloween':
+      return 'castle';
+    case 'none':
+      return 'grass';
+    default: {
+      const neverSeason: never = season;
+      return neverSeason;
+    }
+  }
 }
 
 /** Every playable theme, including hidden ones, for texture and audio generation. */
@@ -104,7 +142,8 @@ export type EnemyKind =
   | 'starfish-slinger'
   | 'alley-cat'
   | 'umbrella-pigeon'
-  | 'swoop-bat';
+  | 'swoop-bat'
+  | 'nutcracker';
 
 export type EnemyRole = 'movement' | 'ranged';
 
@@ -219,6 +258,7 @@ export function enemyRole(kind: EnemyKind): EnemyRole {
     case 'hermit-crab':
     case 'alley-cat':
     case 'swoop-bat':
+    case 'nutcracker':
       return 'movement';
     case 'acorn-slinger':
     case 'snowball-finch':
@@ -293,6 +333,7 @@ function rosterForWorld(world: number): readonly [EnemyKind, EnemyKind, ...Enemy
 export const ENEMY_KINDS: EnemyKind[] = [
   ...[1, 2, 3, 4, 5, 6, 7, 8].flatMap((world) => [...enemiesForWorld(world)]),
   'swoop-bat',
+  'nutcracker',
 ];
 
 export function hazardForTheme(theme: Theme): TerrainHazardKind {
@@ -376,7 +417,7 @@ export function themeSky(theme: Theme): number {
     case 'grass':
       return 0x5c94fc;
     case 'snow':
-      return 0xc5dcf0;
+      return isChristmas() ? 0x16366e : 0xc5dcf0;
     case 'desert':
       return 0xf0c27b;
     case 'ocean':

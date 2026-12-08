@@ -58,6 +58,7 @@ export function projectileStyleForKind(kind: EnemyKind): ProjectileStyle {
       return 'thorn';
     case 'skating-hare':
     case 'snowball-finch':
+    case 'nutcracker':
       return 'icicle';
     case 'dune-scarab':
     case 'cactus-imp':

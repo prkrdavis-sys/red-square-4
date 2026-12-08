@@ -13,6 +13,7 @@ import { TitleScene } from './scenes/TitleScene';
 import { WorldMapScene } from './scenes/WorldMapScene';
 import { audio } from './systems/audio';
 import { dismissBootSplash } from './systems/boot-splash';
+import { playLaunchIntro, whenIntroSettled } from './systems/intro-video';
 import { bootHudPause, layoutHudPause } from './systems/hud-pause';
 import { bindForcedLandscapeInput, setForcedLandscapeTouchProbe } from './systems/forced-landscape';
 import { bindTouchGame, bootTouchControls, isTouchFirst } from './systems/touch-controls';
@@ -34,6 +35,7 @@ function registerProductionSW(): void {
 
 registerProductionSW();
 audio.install();
+playLaunchIntro();
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -72,13 +74,18 @@ bindForcedLandscapeInput(game);
 bindGameToViewport(game);
 bindTouchGame(game);
 game.scale.on('resize', layoutHudPause);
-globalThis.setTimeout(() => {
-  if (game.scene.isActive('BootScene') && !game.scene.isActive('TitleScene')) {
-    game.scene.stop('BootScene');
-    game.scene.start('TitleScene');
-  }
-  dismissBootSplash();
-}, 3500);
+const bootDeadline = performance.now() + 3500;
+void whenIntroSettled().finally(() => {
+  const delay = Math.max(0, bootDeadline - performance.now());
+  globalThis.setTimeout(() => {
+    if (game.scene.isActive('BootScene') && !game.scene.isActive('TitleScene')) {
+      game.scene.stop('BootScene');
+      game.scene.start('TitleScene');
+      audio.holdMusic(false);
+    }
+    dismissBootSplash();
+  }, delay);
+});
 if (import.meta.env.DEV) {
   Object.assign(window, { __rs4: game });
   installCoopSmokeApi(game);

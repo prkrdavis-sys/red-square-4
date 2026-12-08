@@ -7,6 +7,9 @@ const host = await context.newPage();
 const guest = await context.newPage();
 
 try {
+  await context.addInitScript(() => {
+    window.__rs4SkipIntro = true;
+  });
   await Promise.all([host.goto(baseUrl), guest.goto(baseUrl)]);
   await Promise.all([
     host.waitForFunction(() => window.__rs4CoopSmoke),

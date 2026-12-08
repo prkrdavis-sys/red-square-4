@@ -19,7 +19,7 @@ import {
   unlockSecretLevel,
   writeSave,
 } from './progress';
-import { isSkinUnlocked, skinForLevel, DEFAULT_SKIN_ID, PUMPKIN_SKIN_ID } from './skins';
+import { isSkinUnlocked, skinForLevel, DEFAULT_SKIN_ID, HOLLY_SKIN_ID } from './skins';
 
 function blankSave(overrides: Partial<ReturnType<typeof loadSave>> = {}) {
   return {
@@ -156,20 +156,20 @@ describe('coins and skin shop', () => {
     expect(save?.coins).toBe(8);
     expect(save && isSkinUnlocked(skinForLevel('1-1')!, save)).toBe(false);
     expect(save?.seenGifts).toEqual([]);
-    expect(save && pendingGiftSkin(save)).toBe(PUMPKIN_SKIN_ID);
+    expect(save && pendingGiftSkin(save)).toBe(HOLLY_SKIN_ID);
   });
 
-  it('equips the pumpkin gift once, then leaves a later choice alone', () => {
-    expect(pendingGiftSkin()).toBe(PUMPKIN_SKIN_ID);
-    setEquippedSkin(PUMPKIN_SKIN_ID);
-    expect(loadSave().equippedSkin).toBe(PUMPKIN_SKIN_ID);
-    acknowledgeGiftSkin(PUMPKIN_SKIN_ID);
-    expect(loadSave().seenGifts).toEqual([PUMPKIN_SKIN_ID]);
+  it('equips the christmas gift once, then leaves a later choice alone', () => {
+    expect(pendingGiftSkin()).toBe(HOLLY_SKIN_ID);
+    setEquippedSkin(HOLLY_SKIN_ID);
+    expect(loadSave().equippedSkin).toBe(HOLLY_SKIN_ID);
+    acknowledgeGiftSkin(HOLLY_SKIN_ID);
+    expect(loadSave().seenGifts).toEqual([HOLLY_SKIN_ID]);
     expect(pendingGiftSkin()).toBeUndefined();
     setEquippedSkin(DEFAULT_SKIN_ID);
     expect(loadSave().equippedSkin).toBe(DEFAULT_SKIN_ID);
     expect(pendingGiftSkin()).toBeUndefined();
-    expect(acknowledgeGiftSkin('not-a-skin').seenGifts).toEqual([PUMPKIN_SKIN_ID]);
+    expect(acknowledgeGiftSkin('not-a-skin').seenGifts).toEqual([HOLLY_SKIN_ID]);
   });
 });
 

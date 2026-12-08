@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH, isHalloween, themeSky, titleTheme } from '../config';
+import { GAME_WIDTH, isChristmas, isHalloween, themeSky, titleTheme } from '../config';
 import { acknowledgeGiftSkin, hasCampaignProgress, loadSave, pendingGiftSkin, resetSessionLives, resumeLevelId, setEquippedSkin } from '../data/progress';
-import { PUMPKIN_SKIN_ID, skinById } from '../data/skins';
+import { HOLLY_SKIN_ID, PUMPKIN_SKIN_ID, skinById } from '../data/skins';
 import { applySettings } from '../data/settings';
 import { audio } from '../systems/audio';
+import { replayIntro } from '../systems/intro-video';
 import { preloadOptionalAssets } from '../systems/optional-assets';
 import { Parallax } from '../systems/parallax';
 import { applySkin } from '../systems/textures';
@@ -21,7 +22,7 @@ export class TitleScene extends Phaser.Scene {
   create(): void {
     preloadOptionalAssets(this);
     applySettings(this);
-    const giftId = isHalloween() ? pendingGiftSkin() : undefined;
+    const giftId = isHalloween() || isChristmas() ? pendingGiftSkin() : undefined;
     if (giftId) {
       setEquippedSkin(giftId);
       applySkin(this, giftId);
@@ -30,18 +31,26 @@ export class TitleScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(themeSky(theme));
     this.parallax = new Parallax(this, theme);
     audio.playTheme(this, theme);
+    const festive = isHalloween() || isChristmas();
     if (isHalloween()) {
       this.addHalloweenDressing();
     }
+    if (isChristmas()) {
+      this.addChristmasDressing();
+    }
 
     const heroX = GAME_WIDTH / 2;
-    const wearingPumpkin = loadSave().equippedSkin === PUMPKIN_SKIN_ID;
-    const shadow = this.add.ellipse(heroX, 216, 92, 22, wearingPumpkin ? 0x3a1808 : 0x3a1010, 0.28);
-    this.add.ellipse(heroX, 164, 96, 96, wearingPumpkin ? 0xe86810 : 0xff3d42, 0.16);
-    const square = this.add.image(heroX, 160, 'player').setScale(2.35);
+    const equipped = loadSave().equippedSkin;
+    const wearingPumpkin = equipped === PUMPKIN_SKIN_ID;
+    const wearingHolly = equipped === HOLLY_SKIN_ID;
+    const shadowColor = wearingPumpkin ? 0x3a1808 : wearingHolly ? 0x102818 : 0x3a1010;
+    const glowColor = wearingPumpkin ? 0xe86810 : wearingHolly ? 0x1f8a3a : 0xff3d42;
+    const shadow = this.add.ellipse(heroX, 188, 92, 22, shadowColor, 0.28);
+    this.add.ellipse(heroX, 136, 96, 96, glowColor, 0.16);
+    const square = this.add.image(heroX, 132, 'player').setScale(2.35);
     this.tweens.add({
       targets: square,
-      y: 142,
+      y: 114,
       duration: 700,
       yoyo: true,
       repeat: -1,
@@ -77,23 +86,32 @@ export class TitleScene extends Phaser.Scene {
     });
 
     this.add
-      .text(GAME_WIDTH / 2, isHalloween() ? 248 : 258, 'RED SQUARE 4', {
+      .text(GAME_WIDTH / 2, festive ? 220 : 230, 'RED SQUARE 4', {
         ...textStyle('64px', '#ffffff'),
-        stroke: isHalloween() ? '#e07020' : '#7a1212',
+        stroke: isHalloween() ? '#e07020' : isChristmas() ? '#c42832' : '#7a1212',
         strokeThickness: 6,
       })
       .setOrigin(0.5);
 
     if (isHalloween()) {
       this.add
-        .text(GAME_WIDTH / 2, 296, 'HAPPY HALLOWEEN', textStyle('18px', '#ffb25a'))
+        .text(GAME_WIDTH / 2, 268, 'HAPPY HALLOWEEN', textStyle('18px', '#ffb25a'))
+        .setOrigin(0.5);
+    }
+    if (isChristmas()) {
+      this.add
+        .text(GAME_WIDTH / 2, 268, 'MERRY CHRISTMAS', {
+          ...textStyle('18px', '#e8fff0'),
+          stroke: '#c42832',
+          strokeThickness: 4,
+        })
         .setOrigin(0.5);
     }
 
     this.add
       .text(
         GAME_WIDTH / 2,
-        isHalloween() ? 322 : 312,
+        festive ? 294 : 284,
         'A Mario-inspired platforming campaign',
         textStyle('20px', UI.gold),
       )
@@ -105,13 +123,15 @@ export class TitleScene extends Phaser.Scene {
       this.add
         .text(
           GAME_WIDTH / 2,
-          isHalloween() ? 348 : 338,
+          festive ? 320 : 310,
           `Saved  ·  ${save.cleared.length} cleared  ·  resume ${resumeLevelId(save)}`,
           textStyle('18px', UI.gold),
         )
         .setOrigin(0.5);
     }
     const buttons: MenuButton[] = [];
+    let nav: MenuNav | undefined;
+    let introOpen = false;
 
     const startCampaign = () => {
       if (this.scene.isPaused()) {
@@ -128,14 +148,32 @@ export class TitleScene extends Phaser.Scene {
       { label: 'SKINS', action: () => launchOverlay(this, 'SkinsScene') },
       { label: 'SETTINGS', action: () => launchOverlay(this, 'SettingsScene') },
       { label: 'CREDITS', action: () => launchOverlay(this, 'CreditsScene') },
+      {
+        label: 'WATCH INTRO',
+        action: () => {
+          if (introOpen || this.scene.isPaused() || !nav) {
+            return;
+          }
+          introOpen = true;
+          nav.setEnabled(false);
+          void replayIntro().finally(() => {
+            introOpen = false;
+            if (this.scene.isActive()) {
+              nav?.setEnabled(true);
+            }
+          });
+        },
+      },
     ];
-    const spacing = 60;
+    const spacing = 50;
     const firstY = 626 - (entries.length - 1) * spacing;
     entries.forEach((entry, index) => {
-      buttons.push(new MenuButton(this, GAME_WIDTH / 2, firstY + index * spacing, entry.label, entry.action));
+      buttons.push(
+        new MenuButton(this, GAME_WIDTH / 2, firstY + index * spacing, entry.label, entry.action, 380, 46),
+      );
     });
 
-    const nav = new MenuNav(this, buttons);
+    nav = new MenuNav(this, buttons);
     const gift = giftId ? skinById(giftId) : undefined;
     if (gift) {
       nav.setEnabled(false);
@@ -231,6 +269,95 @@ export class TitleScene extends Phaser.Scene {
       g.fillTriangle(43, 42, 47, 42, 45, 46);
     }
     g.generateTexture(key, 72, 78);
+    g.destroy();
+  }
+
+  private addChristmasDressing(): void {
+    this.paintPresentTexture('title-present');
+    this.paintCaneTexture('title-cane');
+    this.paintTreeTexture('title-tree');
+    const props: Array<{ x: number; key: string; scale: number }> = [
+      { x: 78, key: 'title-tree', scale: 1 },
+      { x: 168, key: 'title-present', scale: 1 },
+      { x: 1110, key: 'title-cane', scale: 1 },
+      { x: 1204, key: 'title-present', scale: 1.1 },
+    ];
+    for (const prop of props) {
+      this.add.image(prop.x, 692, prop.key).setScale(prop.scale).setDepth(1).setOrigin(0.5, 1);
+    }
+    if (this.textures.exists('poof-particle')) {
+      this.add
+        .particles(0, 0, 'poof-particle', {
+          x: { min: 0, max: GAME_WIDTH },
+          y: -8,
+          scale: { start: 0.28, end: 0.08 },
+          lifespan: 3400,
+          quantity: 2,
+          frequency: 80,
+          tint: 0xffffff,
+          speedY: { min: 28, max: 64 },
+          speedX: { min: -18, max: 10 },
+        })
+        .setDepth(4);
+    }
+  }
+
+  private paintPresentTexture(key: string): void {
+    if (this.textures.exists(key)) {
+      return;
+    }
+    const g = this.make.graphics({ x: 0, y: 0 });
+    g.fillStyle(0xc42832, 1);
+    g.fillRect(8, 22, 48, 36);
+    g.fillStyle(0xf6f1e4, 1);
+    g.fillRect(28, 22, 8, 36);
+    g.fillRect(8, 36, 48, 8);
+    g.fillStyle(0x1f8a3a, 1);
+    g.fillCircle(32, 18, 7);
+    g.generateTexture(key, 64, 62);
+    g.destroy();
+  }
+
+  private paintCaneTexture(key: string): void {
+    if (this.textures.exists(key)) {
+      return;
+    }
+    const g = this.make.graphics({ x: 0, y: 0 });
+    g.lineStyle(8, 0xf7f4ee, 1);
+    g.beginPath();
+    g.moveTo(28, 88);
+    g.lineTo(28, 22);
+    g.arc(16, 22, 12, 0, Math.PI, true);
+    g.strokePath();
+    g.lineStyle(8, 0xd02028, 1);
+    for (let y = 30; y < 84; y += 16) {
+      g.beginPath();
+      g.moveTo(28, y);
+      g.lineTo(28, y + 7);
+      g.strokePath();
+    }
+    g.generateTexture(key, 44, 96);
+    g.destroy();
+  }
+
+  private paintTreeTexture(key: string): void {
+    if (this.textures.exists(key)) {
+      return;
+    }
+    const g = this.make.graphics({ x: 0, y: 0 });
+    g.fillStyle(0x6a3a18, 1);
+    g.fillRect(28, 78, 10, 22);
+    g.fillStyle(0x146b32, 1);
+    g.fillTriangle(33, 8, 58, 52, 8, 52);
+    g.fillStyle(0x1f8a3a, 1);
+    g.fillTriangle(33, 28, 62, 84, 4, 84);
+    g.fillStyle(0xffe36a, 1);
+    g.fillCircle(33, 10, 4);
+    g.fillStyle(0xe03030, 1);
+    g.fillCircle(24, 48, 3);
+    g.fillStyle(0xffffff, 1);
+    g.fillCircle(42, 66, 3);
+    g.generateTexture(key, 66, 100);
     g.destroy();
   }
 }

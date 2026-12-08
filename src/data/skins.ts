@@ -1,4 +1,11 @@
-import { CAMPAIGN_LEVEL_IDS, CLASSIC_WORLD_COUNT, parseLevelId, type LevelId } from '../config';
+import {
+  CAMPAIGN_LEVEL_IDS,
+  CLASSIC_WORLD_COUNT,
+  isChristmas,
+  isHalloween,
+  parseLevelId,
+  type LevelId,
+} from '../config';
 import { isClassicMode } from './edition';
 
 export interface HeroPalette {
@@ -30,9 +37,10 @@ export type HeldItem =
   | 'trident'
   | 'keep-blade'
   | 'liana-crook'
-  | 'conch';
+  | 'conch'
+  | 'candy-cane';
 
-export type SkinMotif = 'jack-o-lantern';
+export type SkinMotif = 'jack-o-lantern' | 'santa-hat';
 
 export interface SkinUnlockState {
   cleared: LevelId[];
@@ -54,9 +62,10 @@ export interface SkinDef {
 
 export const DEFAULT_SKIN_ID = 'classic';
 export const PUMPKIN_SKIN_ID = 'pumpkin';
+export const HOLLY_SKIN_ID = 'holly';
 
 /** Skins granted on the next launch, then announced once. */
-export const GIFT_SKIN_IDS = [PUMPKIN_SKIN_ID] as const;
+export const GIFT_SKIN_IDS = [PUMPKIN_SKIN_ID, HOLLY_SKIN_ID] as const;
 
 export const CLASSIC_PALETTE: HeroPalette = {
   ink: 0x1a0808,
@@ -74,6 +83,15 @@ const PUMPKIN_PALETTE: HeroPalette = {
   gloss: 0xffc56a,
   boot: 0x2a140c,
   bootSole: 0x140808,
+};
+
+const HOLLY_PALETTE: HeroPalette = {
+  ink: 0x3a1014,
+  body: 0xc42832,
+  shade: 0x8e1820,
+  gloss: 0xffd0d4,
+  boot: 0x1a120c,
+  bootSole: 0x0c0806,
 };
 
 interface SkinSeed {
@@ -144,6 +162,14 @@ export const SKINS: SkinDef[] = [
     heldItem: 'none',
     motif: 'jack-o-lantern',
   },
+  {
+    id: HOLLY_SKIN_ID,
+    name: 'Holly Hat',
+    palette: HOLLY_PALETTE,
+    accessory: 'none',
+    heldItem: 'candy-cane',
+    motif: 'santa-hat',
+  },
   ...CAMPAIGN_LEVEL_IDS.map((level, index) => {
     const seed = LEVEL_SKINS[index];
     if (!seed) {
@@ -172,20 +198,44 @@ export function skinById(id: string): SkinDef | undefined {
   return SKINS.find((skin) => skin.id === id);
 }
 
-/** Shop list for the active edition. Purchases of hidden skins stay in the save. */
-export function shopSkins(): SkinDef[] {
-  if (!isClassicMode()) {
-    return SKINS;
-  }
-  return SKINS.filter((skin) => {
-    if (skin.motif === 'jack-o-lantern') {
-      return false;
-    }
-    if (!skin.level) {
+export interface SeasonalSkinSave {
+  seenGifts?: readonly string[];
+  equippedSkin?: string;
+}
+
+function seasonalSkinVisible(skin: SkinDef, seen: readonly string[], equipped: string | undefined): boolean {
+  const kept = seen.includes(skin.id) || equipped === skin.id;
+  const motif = skin.motif;
+  switch (motif) {
+    case 'jack-o-lantern':
+      return isHalloween() || kept;
+    case 'santa-hat':
+      return isChristmas() || kept;
+    case undefined:
       return true;
+    default: {
+      const neverMotif: never = motif;
+      return neverMotif;
     }
-    return parseLevelId(skin.level).world <= CLASSIC_WORLD_COUNT;
-  });
+  }
+}
+
+/** Shop list for the active edition. A shelved gift stays listed once the save has received it. */
+export function shopSkins(owned: SeasonalSkinSave = {}): SkinDef[] {
+  const seen = owned.seenGifts ?? [];
+  const equipped = owned.equippedSkin;
+  if (isClassicMode()) {
+    return SKINS.filter((skin) => {
+      if (skin.motif) {
+        return false;
+      }
+      if (!skin.level) {
+        return true;
+      }
+      return parseLevelId(skin.level).world <= CLASSIC_WORLD_COUNT;
+    });
+  }
+  return SKINS.filter((skin) => seasonalSkinVisible(skin, seen, equipped));
 }
 
 export function skinForLevel(level: LevelId): SkinDef | undefined {
@@ -213,8 +263,23 @@ export function unlockedSkinIds(save: SkinUnlockState): string[] {
   return SKINS.filter((skin) => isSkinUnlocked(skin, save)).map((skin) => skin.id);
 }
 
+/** The gift the active season announces. Undefined in classic mode and between seasons. */
+export function activeGiftSkinId(): string | undefined {
+  if (isChristmas()) {
+    return HOLLY_SKIN_ID;
+  }
+  if (isHalloween()) {
+    return PUMPKIN_SKIN_ID;
+  }
+  return undefined;
+}
+
 export function pendingGiftSkinId(seen: readonly string[]): string | undefined {
-  return GIFT_SKIN_IDS.find((id) => !seen.includes(id));
+  const id = activeGiftSkinId();
+  if (!id || seen.includes(id)) {
+    return undefined;
+  }
+  return id;
 }
 
 /** Stage 1–3 skins that old saves already earned by clearing, before the coin shop existed. */

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { isHalloween, themeName, type Theme } from '../config';
+import { isChristmas, isHalloween, themeName, type Theme } from '../config';
 import type { SaveData } from '../data/progress';
 import {
   MAP_HEIGHT,
@@ -145,6 +145,92 @@ function drawPalm(ctx: CanvasRenderingContext2D, x: number, y: number): void {
     ctx.beginPath();
     ctx.ellipse(x + 2 + Math.cos(angle) * 14, y - 8 + Math.sin(angle) * 6, 12, 5, angle, 0, Math.PI * 2);
     ctx.fill();
+  }
+}
+
+function drawMapPresent(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  ctx.fillStyle = css(0xc42832);
+  ctx.fillRect(x - 10, y - 8, 20, 16);
+  ctx.fillStyle = css(0xf6f1e4);
+  ctx.fillRect(x - 2, y - 8, 4, 16);
+  ctx.fillRect(x - 10, y - 2, 20, 3);
+  ctx.fillStyle = css(0x1f8a3a);
+  ctx.beginPath();
+  ctx.arc(x, y - 10, 4, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawMapTree(ctx: CanvasRenderingContext2D, x: number, y: number, scale = 1): void {
+  ctx.fillStyle = css(0x5a3414);
+  ctx.fillRect(x - 2 * scale, y - 8 * scale, 4 * scale, 10 * scale);
+  ctx.fillStyle = css(0x146b32);
+  ctx.beginPath();
+  ctx.moveTo(x, y - 28 * scale);
+  ctx.lineTo(x + 12 * scale, y - 6 * scale);
+  ctx.lineTo(x - 12 * scale, y - 6 * scale);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = css(0xffe36a);
+  ctx.beginPath();
+  ctx.arc(x, y - 30 * scale, 3 * scale, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawMapWreath(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  ctx.strokeStyle = css(0x1f8a3a);
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(x, y, 10, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = css(0xc42832);
+  ctx.beginPath();
+  ctx.arc(x, y + 8, 3, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawMapChristmas(ctx: CanvasRenderingContext2D, theme: Theme, cx: number, cy: number): void {
+  switch (theme) {
+    case 'grass':
+      drawMapTree(ctx, cx + 120, cy + 30);
+      break;
+    case 'snow':
+      drawMapTree(ctx, cx + 130, cy + 20, 1.35);
+      ctx.fillStyle = css(0x6a3a22);
+      ctx.fillRect(cx - 150, cy + 20, 28, 18);
+      ctx.fillStyle = css(0x8b2a2a);
+      ctx.beginPath();
+      ctx.moveTo(cx - 156, cy + 20);
+      ctx.lineTo(cx - 136, cy + 2);
+      ctx.lineTo(cx - 116, cy + 20);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = css(0xffe08a);
+      ctx.fillRect(cx - 144, cy + 26, 6, 6);
+      break;
+    case 'desert':
+      drawMapPresent(ctx, cx - 20, cy + 50);
+      break;
+    case 'ocean':
+      drawMapWreath(ctx, cx + 90, cy + 40);
+      break;
+    case 'castle':
+      drawMapWreath(ctx, cx + 20, cy - 10);
+      break;
+    case 'rainforest':
+      drawMapTree(ctx, cx + 160, cy + 10, 0.8);
+      break;
+    case 'beach':
+      drawMapPresent(ctx, cx + 40, cy + 60);
+      break;
+    case 'rainy-city':
+      drawMapWreath(ctx, cx - 80, cy - 20);
+      break;
+    case 'backrooms':
+      break;
+    default: {
+      const neverTheme: never = theme;
+      return neverTheme;
+    }
   }
 }
 
@@ -299,6 +385,9 @@ function paintThemeProps(ctx: CanvasRenderingContext2D, island: IslandDef, cx: n
       const neverTheme: never = island.theme;
       return neverTheme;
     }
+  }
+  if (isChristmas()) {
+    drawMapChristmas(ctx, island.theme, cx, cy);
   }
 }
 

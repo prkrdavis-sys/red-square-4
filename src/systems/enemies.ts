@@ -164,6 +164,40 @@ function drawAcornSlinger(g: Phaser.GameObjects.Graphics, pose: CharacterPose): 
   paintEye(g, cx + 5, cy + 2, pose, 7, 8);
 }
 
+function drawNutcracker(g: Phaser.GameObjects.Graphics, pose: CharacterPose): void {
+  const p = poseDraw(pose);
+  const cx = 28 + p.lean * 0.3;
+  const cy = 32 + p.dy;
+  const step = pose === 'move' ? 4 : 0;
+  inkRoundRect(g, cx - 9 - step, cy + 14, 7, 8, 2, 0x1a120c);
+  inkRoundRect(g, cx + 2 + step, cy + 14, 7, 8, 2, 0x1a120c);
+  inkRoundRect(g, cx - 9, cy - 6, 18, 22 * p.squash, 3, 0xc42832);
+  g.fillStyle(0xf6f1e4, 1);
+  g.fillRect(cx - 2, cy - 4, 3, 16);
+  inkRoundRect(g, cx - 7, cy - 26, 14, 12, 2, 0xc42832);
+  g.fillStyle(0xf6f1e4, 1);
+  g.fillRect(cx - 8, cy - 16, 16, 3);
+  g.fillStyle(0xffe36a, 1);
+  g.fillCircle(cx, cy - 28, 2.5);
+  inkRoundRect(g, cx - 6, cy - 16, 12, 10, 2, 0xf0d0b0);
+  paintEye(g, cx - 3, cy - 13, pose, 3.5, 4);
+  paintEye(g, cx + 3, cy - 13, pose, 3.5, 4);
+  g.fillStyle(INK, 1);
+  g.fillRect(cx - 5, cy - 8, 10, 2);
+  g.lineStyle(3, 0xf7f4ee, 1);
+  g.beginPath();
+  g.moveTo(cx + 14, cy + 16);
+  g.lineTo(cx + 14, cy - 16);
+  g.strokePath();
+  g.lineStyle(3, 0xd02028, 1);
+  g.beginPath();
+  g.moveTo(cx + 14, cy - 10);
+  g.lineTo(cx + 14, cy - 4);
+  g.moveTo(cx + 14, cy + 4);
+  g.lineTo(cx + 14, cy + 10);
+  g.strokePath();
+}
+
 function drawSkatingHare(g: Phaser.GameObjects.Graphics, pose: CharacterPose): void {
   const p = poseDraw(pose);
   const cx = 30 + p.lean * 0.4;
@@ -576,6 +610,9 @@ function drawKind(g: Phaser.GameObjects.Graphics, kind: EnemyKind, pose: Charact
       return;
     case 'swoop-bat':
       drawSwoopBat(g, pose);
+      return;
+    case 'nutcracker':
+      drawNutcracker(g, pose);
       return;
     default: {
       const neverKind: never = kind;

@@ -169,6 +169,15 @@ export default defineConfig({
               networkTimeoutSeconds: 3,
             },
           },
+          {
+            // Fetched on demand so the precache stays small. Offline launches can
+            // still play it after the first successful load.
+            urlPattern: ({ url }) => url.pathname === '/intro.mp4',
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'rs4-intro',
+            },
+          },
         ],
       },
     }),

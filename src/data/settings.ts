@@ -10,7 +10,7 @@ export interface GameSettings {
   sfx: boolean;
   screenshake: boolean;
   fullscreen: boolean;
-  /** Six-world v1.0: original enemies, meadow title, and pre-Halloween backdrops. */
+  /** Six-world v1.0: original enemies, meadow title, and everyday backdrops. */
   classic: boolean;
 }
 

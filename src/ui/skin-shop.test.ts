@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PUMPKIN_SKIN_ID, SKINS, skinById, skinForLevel } from '../data/skins';
+import { HOLLY_SKIN_ID, PUMPKIN_SKIN_ID, SKINS, skinById, skinForLevel } from '../data/skins';
 import {
   SKIN_SHOP_PALETTE,
   skinMatchesFilter,
@@ -98,6 +98,7 @@ describe('skin shop view', () => {
       'Available from the start',
     );
     expect(skinShopCard(skinById(PUMPKIN_SKIN_ID)!, mixed).hint).toBe('A Halloween gift');
+    expect(skinShopCard(skinById(HOLLY_SKIN_ID)!, mixed).hint).toBe('A Christmas gift');
     expect(
       new Set(
         ([wearing, ready, shop, broke, locked] as const).map((card) => SKIN_SHOP_PALETTE[card.tone].fill),
@@ -116,7 +117,7 @@ describe('skin shop view', () => {
     expect(skinMatchesFilter('ready', 'all')).toBe(true);
 
     const counts = skinShopFilterCounts(SKINS, mixed);
-    expect(counts).toEqual({ all: SKINS.length, ready: 3, shop: 2, locked: SKINS.length - 5 });
+    expect(counts).toEqual({ all: SKINS.length, ready: 4, shop: 2, locked: SKINS.length - 6 });
     expect(skinShopFilterLabel('ready', 2)).toBe('READY  2');
     expect(skinShopFilterLabel('shop', 2)).toBe('SHOP  2');
     expect(skinShopFilterLabel('locked', 21)).toBe('LOCKED  21');

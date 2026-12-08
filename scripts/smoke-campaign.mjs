@@ -31,7 +31,10 @@ async function enterLevel(page, levelId) {
     await route.fulfill({ status: 204, body: '' });
   });
   await page.addInitScript(
-    ({ key, save }) => localStorage.setItem(key, JSON.stringify(save)),
+    ({ key, save }) => {
+      window.__rs4SkipIntro = true;
+      localStorage.setItem(key, JSON.stringify(save));
+    },
     { key: 'red-square-4-save-v2', save: saveFor(levelId) },
   );
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH, isHalloween, type Theme } from '../config';
+import { GAME_HEIGHT, GAME_WIDTH, isChristmas, isHalloween, type Theme } from '../config';
 import { BR_FAR_KEY, BR_NEAR_KEY, BR_VIEW_H } from './backrooms-scenery';
 import { cloudKey, ensureOceanPackTextures, farKey, hillKey, LANDSCAPE, mountainKey, skyKey } from './landscapes';
 
@@ -98,8 +98,13 @@ function addSun(scene: Phaser.Scene, theme: Theme): void {
       }
       break;
     case 'snow':
-      scene.add.circle(210, 78, 36, 0xfff8e8, 0.22).setScrollFactor(0).setDepth(-48);
-      scene.add.circle(210, 78, 24, 0xfffdf6, 1).setScrollFactor(0).setDepth(-48);
+      if (isChristmas()) {
+        scene.add.circle(168, 62, 14, 0xfff6c8, 0.28).setScrollFactor(0).setDepth(-48);
+        scene.add.star(168, 62, 4, 4, 14, 0xfff8d8, 1).setScrollFactor(0).setDepth(-48);
+      } else {
+        scene.add.circle(210, 78, 36, 0xfff8e8, 0.22).setScrollFactor(0).setDepth(-48);
+        scene.add.circle(210, 78, 24, 0xfffdf6, 1).setScrollFactor(0).setDepth(-48);
+      }
       break;
     case 'desert':
       scene.add.circle(1088, 78, 140, 0xffb050, 0.14).setScrollFactor(0).setDepth(-48);
@@ -197,8 +202,29 @@ function addOceanPackLayers(scene: Phaser.Scene, layers: ParallaxLayer[]): void 
   }
 }
 
+function addChristmasStar(scene: Phaser.Scene, theme: Theme): void {
+  if (!isChristmas() || theme === 'snow' || theme === 'backrooms') {
+    return;
+  }
+  scene.add.circle(168, 54, 16, 0xfff6c8, 0.28).setScrollFactor(0).setDepth(-47);
+  scene.add.circle(168, 54, 5, 0xfff8d8, 1).setScrollFactor(0).setDepth(-47);
+}
+
+function addSleigh(scene: Phaser.Scene): Phaser.GameObjects.Container {
+  const root = scene.add.container(-160, 92).setScrollFactor(0).setDepth(-43).setScale(1.8);
+  const runner = scene.add.rectangle(-34, 14, 46, 3, 0xd8e4ee);
+  const sleigh = scene.add.ellipse(-34, 4, 40, 16, 0xc42832);
+  const gift = scene.add.rectangle(-28, -8, 14, 12, 0x1f8a3a);
+  const deer = scene.add.ellipse(8, 2, 30, 12, 0x8a5a32);
+  const head = scene.add.circle(24, -2, 6, 0x8a5a32);
+  const antler = scene.add.rectangle(28, -12, 2, 10, 0x5a3a22);
+  root.add([runner, sleigh, gift, deer, head, antler]);
+  return root;
+}
+
 export class Parallax {
   private readonly layers: ParallaxLayer[] = [];
+  private sleigh: Phaser.GameObjects.Container | undefined;
 
   constructor(scene: Phaser.Scene, theme: Theme) {
     const layout = layoutFor(theme);
@@ -226,6 +252,10 @@ export class Parallax {
     }
 
     addSun(scene, theme);
+    addChristmasStar(scene, theme);
+    if (theme === 'snow' && isChristmas()) {
+      this.sleigh = addSleigh(scene);
+    }
 
     const clouds = addStrip(scene, layout.cloudY, LANDSCAPE.cloudH, cloudKey(theme), -44, layout.cloudAlpha);
     const far = addStrip(scene, layout.farY, LANDSCAPE.farH, farKey(theme), -40, 1);
@@ -247,5 +277,12 @@ export class Parallax {
     for (const layer of this.layers) {
       layer.image.tilePositionX = scrollX * layer.factor;
     }
+    if (!this.sleigh?.scene) {
+      return;
+    }
+    const loop = 16000;
+    const t = (this.sleigh.scene.time.now % loop) / loop;
+    this.sleigh.x = -180 + t * (GAME_WIDTH + 360);
+    this.sleigh.y = 84 + Math.sin(t * Math.PI * 2) * 12;
   }
 }

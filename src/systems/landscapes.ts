@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, isHalloween, THEMES, type Theme } from '../config';
+import { GAME_HEIGHT, isChristmas, isHalloween, THEMES, type Theme } from '../config';
 
 export const LANDSCAPE = {
   stripW: 2560,
@@ -83,20 +83,35 @@ function palette(theme: Theme): LandscapePalette {
         groundTop: 0x64d046,
       };
     case 'snow':
-      return {
-        skyTop: 0x7ea8c8,
-        skyHorizon: 0xe4f2fc,
-        cloud: 0xffffff,
-        cloudShade: 0xd5e6f2,
-        far: 0xb7cfe0,
-        farCap: 0xffffff,
-        mountain: 0x7a9bb4,
-        mountainShade: 0x5d7c94,
-        cap: 0xffffff,
-        ground: 0xd8ecf8,
-        groundShade: 0xb4d0e2,
-        groundTop: 0xf4fbff,
-      };
+      return isChristmas()
+        ? {
+            skyTop: 0x16366e,
+            skyHorizon: 0xf0b48a,
+            cloud: 0xd5e4f4,
+            cloudShade: 0x8eafd0,
+            far: 0x6e90b0,
+            farCap: 0xf4fbff,
+            mountain: 0x4e7494,
+            mountainShade: 0x35586e,
+            cap: 0xf7fbff,
+            ground: 0xd8ecf8,
+            groundShade: 0xb4d0e2,
+            groundTop: 0xf4fbff,
+          }
+        : {
+            skyTop: 0x7ea8c8,
+            skyHorizon: 0xe4f2fc,
+            cloud: 0xffffff,
+            cloudShade: 0xd5e6f2,
+            far: 0xb7cfe0,
+            farCap: 0xffffff,
+            mountain: 0x7a9bb4,
+            mountainShade: 0x5d7c94,
+            cap: 0xffffff,
+            ground: 0xd8ecf8,
+            groundShade: 0xb4d0e2,
+            groundTop: 0xf4fbff,
+          };
     case 'desert':
       return {
         skyTop: 0x2470c0,
@@ -2768,18 +2783,22 @@ function drawClouds(scene: Phaser.Scene, theme: Theme, colors: LandscapePalette)
         fillCircle(ctx, mote.x, mote.y, mote.r, LANDSCAPE.stripW);
         fillCircle(ctx, mote.x + 8, mote.y - 14, Math.max(2, mote.r - 2), LANDSCAPE.stripW);
       }
+      paintChristmasHorizon(ctx, theme);
       return;
     }
     if (theme === 'grass') {
       drawMeadowClouds(ctx, colors);
+      paintChristmasHorizon(ctx, theme);
       return;
     }
     if (theme === 'desert') {
       drawDuneClouds(ctx, colors);
+      paintChristmasHorizon(ctx, theme);
       return;
     }
     if (theme === 'beach') {
       drawBeachClouds(ctx, colors);
+      paintChristmasHorizon(ctx, theme);
       return;
     }
     for (const cloud of cloudPlan(theme)) {
@@ -2788,7 +2807,137 @@ function drawClouds(scene: Phaser.Scene, theme: Theme, colors: LandscapePalette)
     if (theme === 'castle' && isHalloween()) {
       paintHalloweenSkyBats(ctx);
     }
+    paintChristmasHorizon(ctx, theme);
   });
+}
+
+function paintSnowVillage(ctx: CanvasRenderingContext2D, texH: number): void {
+  const peaks = snowPeaks(false, texH);
+  const cabins = [peaks[0], peaks[2], peaks[5], peaks[7]].filter((peak) => peak !== undefined);
+  for (const peak of cabins) {
+    const x = peak.x - 16;
+    const y = texH - peak.h * 0.55;
+    ctx.fillStyle = css(0x6a3a22);
+    ctx.fillRect(x, y - 22, 32, 22);
+    ctx.fillStyle = css(0x8b2a2a);
+    ctx.beginPath();
+    ctx.moveTo(x - 6, y - 20);
+    ctx.lineTo(x + 16, y - 40);
+    ctx.lineTo(x + 38, y - 20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = css(0xffe08a);
+    ctx.fillRect(x + 6, y - 14, 7, 7);
+    ctx.fillRect(x + 18, y - 14, 7, 7);
+  }
+  const treePeak = peaks[4] ?? peaks[0];
+  if (!treePeak) {
+    return;
+  }
+  const tx = treePeak.x;
+  const base = texH - treePeak.h * 0.78;
+  ctx.fillStyle = css(0x5a3414);
+  ctx.fillRect(tx - 5, base - 18, 10, 18);
+  ctx.fillStyle = css(0x146b32);
+  ctx.beginPath();
+  ctx.moveTo(tx, base - 78);
+  ctx.lineTo(tx + 26, base - 14);
+  ctx.lineTo(tx - 26, base - 14);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = css(0xffe36a);
+  ctx.beginPath();
+  ctx.arc(tx, base - 82, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = css(0xe03030);
+  ctx.beginPath();
+  ctx.arc(tx - 8, base - 48, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = css(0xfff6c8);
+  ctx.beginPath();
+  ctx.arc(tx + 10, base - 36, 3, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function paintChristmasHorizon(ctx: CanvasRenderingContext2D, theme: Theme): void {
+  if (!isChristmas() || theme === 'snow' || theme === 'backrooms') {
+    return;
+  }
+  const width = LANDSCAPE.stripW;
+  ctx.fillStyle = css(0xfff6c8, 0.35);
+  fillCircle(ctx, 210, 26, 16, width);
+  ctx.fillStyle = css(0xfff6c8);
+  fillCircle(ctx, 210, 26, 5, width);
+  const x = 1680;
+  const ground = LANDSCAPE.cloudH - 8;
+  switch (theme) {
+    case 'grass':
+    case 'rainforest':
+      ctx.fillStyle = css(0x5a3414);
+      ctx.fillRect(x - 3, ground - 16, 6, 16);
+      ctx.fillStyle = css(0x146b32);
+      ctx.beginPath();
+      ctx.moveTo(x, ground - 52);
+      ctx.lineTo(x + 14, ground - 14);
+      ctx.lineTo(x - 14, ground - 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = css(0xffe36a);
+      fillCircle(ctx, x, ground - 54, 3, width);
+      break;
+    case 'desert':
+      ctx.fillStyle = css(0x2f8a32);
+      ctx.fillRect(x - 4, ground - 36, 8, 36);
+      ctx.fillRect(x - 16, ground - 24, 12, 6);
+      ctx.fillStyle = css(0xffd24a);
+      fillCircle(ctx, x, ground - 30, 2.5, width);
+      break;
+    case 'ocean':
+      ctx.fillStyle = css(0xc42832);
+      fillCircle(ctx, x, ground - 18, 8, width);
+      ctx.strokeStyle = css(0xf6f1e4);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, ground - 28, 7, 0, Math.PI * 2);
+      ctx.stroke();
+      break;
+    case 'castle':
+      ctx.strokeStyle = css(0x1f8a3a);
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x - 18, ground - 20);
+      ctx.quadraticCurveTo(x, ground - 8, x + 18, ground - 22);
+      ctx.stroke();
+      ctx.fillStyle = css(0xc42832);
+      fillCircle(ctx, x, ground - 28, 4, width);
+      break;
+    case 'beach':
+      ctx.strokeStyle = css(0x8a5a22);
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x, ground);
+      ctx.quadraticCurveTo(x + 4, ground - 20, x - 2, ground - 36);
+      ctx.stroke();
+      ctx.fillStyle = css(0xffd24a);
+      fillCircle(ctx, x, ground - 18, 2.5, width);
+      break;
+    case 'rainy-city':
+      ctx.strokeStyle = css(0x39f0a0);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, ground - 40);
+      ctx.lineTo(x + 12, ground - 8);
+      ctx.lineTo(x - 12, ground - 8);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fillStyle = css(0xff5ad5);
+      fillCircle(ctx, x, ground - 42, 3, width);
+      break;
+    default: {
+      const neverTheme: never = theme;
+      return neverTheme;
+    }
+  }
 }
 
 function grassPeaks(far: boolean, texH: number): Peak[] {
@@ -2956,6 +3105,23 @@ function drawKeeps(ctx: CanvasRenderingContext2D, colors: LandscapePalette, far:
         ctx.fillRect(ox - keep.w * 0.22, texH - keep.h * 0.62, far ? 5 : 7, far ? 7 : 10);
         ctx.fillRect(ox + keep.w * 0.08, texH - keep.h * 0.48, far ? 5 : 7, far ? 7 : 10);
       }
+      if (isChristmas()) {
+        ctx.strokeStyle = css(0x1f8a3a, 0.95);
+        ctx.lineWidth = far ? 2 : 3;
+        ctx.beginPath();
+        ctx.moveTo(ox - keep.w / 2, texH - keep.h + (far ? 6 : 10));
+        ctx.quadraticCurveTo(ox, texH - keep.h + (far ? 16 : 24), ox + keep.w / 2, texH - keep.h + (far ? 5 : 8));
+        ctx.stroke();
+        ctx.fillStyle = css(0xc42832);
+        ctx.beginPath();
+        ctx.arc(ox, texH - keep.h * 0.55, far ? 4 : 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = css(0x1f8a3a);
+        ctx.beginPath();
+        ctx.arc(ox - (far ? 5 : 8), texH - keep.h * 0.55, far ? 3 : 5, 0, Math.PI * 2);
+        ctx.arc(ox + (far ? 5 : 8), texH - keep.h * 0.55, far ? 3 : 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
     };
     drawAt(keep.x);
     if (keep.x < keep.w) {
@@ -3066,6 +3232,9 @@ function drawRange(scene: Phaser.Scene, key: string, theme: Theme, colors: Lands
     fillBand(ctx, ridge, texH, width, far ? 48 : 80);
     if (theme === 'snow') {
       paintCaps(ctx, ridge, texH, width, far ? colors.farCap : colors.cap, texH * 0.74);
+      if (isChristmas() && !far) {
+        paintSnowVillage(ctx, texH);
+      }
     }
   });
 }

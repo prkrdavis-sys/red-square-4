@@ -7,6 +7,7 @@ import {
   TILE,
   enemyThreatensTile,
   isBackroomsLevel,
+  isChristmas,
   isHiddenLevel,
   parseLevelId,
   secretLevelId,
@@ -406,17 +407,44 @@ export class PlayScene extends Phaser.Scene {
     }
 
     if (def.theme === 'snow') {
-      this.add.particles(0, 0, 'poof-particle', {
-        x: { min: 0, max: GAME_WIDTH },
-        y: -10,
-        scale: { start: 0.35, end: 0.1 },
-        lifespan: 2800,
-        quantity: 2,
-        frequency: 60,
-        tint: 0xffffff,
-        speedY: { min: 40, max: 90 },
-        speedX: { min: -20, max: 20 },
-      }).setScrollFactor(0).setDepth(30);
+      if (isChristmas()) {
+        this.add.particles(0, 0, 'poof-particle', {
+          x: { min: -40, max: GAME_WIDTH + 40 },
+          y: -12,
+          scale: { start: 0.16, end: 0.05 },
+          lifespan: 1600,
+          quantity: 5,
+          frequency: 18,
+          tint: 0xffffff,
+          speedY: { min: 180, max: 280 },
+          speedX: { min: -90, max: -30 },
+          alpha: { start: 0.85, end: 0.2 },
+        }).setScrollFactor(0).setDepth(30);
+        this.add.particles(0, 0, 'poof-particle', {
+          x: { min: -20, max: GAME_WIDTH + 80 },
+          y: -16,
+          scale: { start: 0.55, end: 0.2 },
+          lifespan: 4200,
+          quantity: 2,
+          frequency: 70,
+          tint: 0xfff8ee,
+          speedY: { min: 40, max: 80 },
+          speedX: { min: -36, max: -8 },
+          alpha: { start: 0.95, end: 0.35 },
+        }).setScrollFactor(0).setDepth(31);
+      } else {
+        this.add.particles(0, 0, 'poof-particle', {
+          x: { min: 0, max: GAME_WIDTH },
+          y: -10,
+          scale: { start: 0.35, end: 0.1 },
+          lifespan: 2800,
+          quantity: 2,
+          frequency: 60,
+          tint: 0xffffff,
+          speedY: { min: 40, max: 90 },
+          speedX: { min: -20, max: 20 },
+        }).setScrollFactor(0).setDepth(30);
+      }
     }
 
     if (def.theme === 'rainforest') {

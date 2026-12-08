@@ -4,6 +4,7 @@ import {
   isBossRewardSkin,
   isSkinUnlocked,
   legacyPurchasedSkinIds,
+  HOLLY_SKIN_ID,
   pendingGiftSkinId,
   PUMPKIN_SKIN_ID,
   SKINS,
@@ -64,8 +65,15 @@ describe('skin shop', () => {
     expect(pumpkin?.cost).toBeUndefined();
     expect(pumpkin?.level).toBeUndefined();
     expect(pumpkin && isSkinUnlocked(pumpkin, emptySave)).toBe(true);
-    expect(pendingGiftSkinId([])).toBe(PUMPKIN_SKIN_ID);
-    expect(pendingGiftSkinId([PUMPKIN_SKIN_ID])).toBeUndefined();
+    const holly = skinById(HOLLY_SKIN_ID);
+    expect(holly?.name).toBe('Holly Hat');
+    expect(holly?.motif).toBe('santa-hat');
+    expect(holly?.heldItem).toBe('candy-cane');
+    expect(holly?.cost).toBeUndefined();
+    expect(holly?.level).toBeUndefined();
+    expect(pendingGiftSkinId([])).toBe(HOLLY_SKIN_ID);
+    expect(pendingGiftSkinId([PUMPKIN_SKIN_ID])).toBe(HOLLY_SKIN_ID);
+    expect(pendingGiftSkinId([HOLLY_SKIN_ID])).toBeUndefined();
   });
 
   it('keeps the default skin free and locks paid skins until they are cleared and bought', () => {

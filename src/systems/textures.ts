@@ -400,6 +400,15 @@ function paintBossTrim(g: Phaser.GameObjects.Graphics, item: HeldItem, palette: 
       g.fillStyle(0xffe08a, 1);
       g.fillCircle(36, 29, 3);
       return;
+    case 'candy-cane':
+      g.fillStyle(0xf7f4ee, 1);
+      g.fillRoundedRect(8, 30, 32, 6, 3);
+      g.fillStyle(0x1f8a3a, 1);
+      g.fillCircle(13, 32, 2.2);
+      g.fillCircle(17, 33, 2);
+      g.fillStyle(0xd02028, 1);
+      g.fillCircle(15, 34, 1.4);
+      return;
     default: {
       const neverItem: never = item;
       return neverItem;
@@ -502,6 +511,16 @@ function paintHeldItem(g: Phaser.GameObjects.Graphics, item: HeldItem, pose: Her
       g.fillEllipse(x + 2, y + 9, 5, 8);
       g.fillStyle(0xffe08a, 1);
       g.fillCircle(x + 1, y + 6, 1.6);
+      return;
+    case 'candy-cane':
+      g.fillStyle(0xf7f4ee, 1);
+      g.fillRoundedRect(x + 1, y + 4, 3.4, 14, 1.4);
+      g.fillCircle(x + 0.2, y + 5, 3.1);
+      g.fillStyle(0xc42832, 1);
+      g.fillRect(x + 1.2, y + 7, 3, 2.6);
+      g.fillRect(x + 1.2, y + 12.2, 3, 2.6);
+      g.fillStyle(0xf7f4ee, 1);
+      g.fillCircle(x - 1.6, y + 3.4, 1.5);
       return;
     default: {
       const neverItem: never = item;
@@ -665,6 +684,8 @@ function paintHeroMotif(g: Phaser.GameObjects.Graphics, pose: HeroPose, skin: Sk
     case 'jack-o-lantern':
       paintJackHero(g, pose, skin);
       return true;
+    case 'santa-hat':
+      return false;
     case undefined:
       return false;
     default: {
@@ -701,6 +722,29 @@ function paintHeroSquare(g: Phaser.GameObjects.Graphics, pose: HeroPose, skin: S
   paintHeroMouth(g, cx, faceY + 13, pose, palette);
   paintAccessoryFront(g, skin.accessory, pose, palette, ornate);
   paintHeldItem(g, skin.heldItem, pose);
+  if (skin.motif === 'santa-hat') {
+    paintSantaHat(g);
+  }
+}
+
+function paintSantaHat(g: Phaser.GameObjects.Graphics): void {
+  g.fillStyle(0xc41c28, 1);
+  fillPoly(g, [
+    { x: 10, y: 13 },
+    { x: 36, y: 12 },
+    { x: 33, y: 5 },
+    { x: 22, y: 1 },
+    { x: 12, y: 0 },
+    { x: 5, y: 6 },
+    { x: 2, y: 14 },
+    { x: 6, y: 18 },
+    { x: 12, y: 14 },
+  ]);
+  g.fillStyle(0xf7f4ee, 1);
+  g.fillRoundedRect(7, 9, 32, 7, 3);
+  g.fillCircle(4, 20, 4.6);
+  g.fillStyle(0xffffff, 1);
+  g.fillCircle(3, 18, 1.5);
 }
 
 /**
@@ -3198,6 +3242,35 @@ function drawCartoonStar(scene: Phaser.Scene): void {
   commit(g, 'cartoon-star', 24, 24);
 }
 
+function drawSantaMapToken(scene: Phaser.Scene, skin: SkinDef): void {
+  const g = gfx(scene);
+  const palette = skin.palette;
+  g.fillStyle(palette.ink, 1);
+  g.fillRoundedRect(3, 9, 16, 13, 3);
+  g.fillStyle(palette.body, 1);
+  g.fillRoundedRect(5, 11, 12, 9, 2);
+  g.fillStyle(0xc41c28, 1);
+  fillPoly(g, [
+    { x: 6, y: 12 },
+    { x: 16, y: 11 },
+    { x: 14, y: 6 },
+    { x: 8, y: 3 },
+    { x: 3, y: 7 },
+    { x: 2, y: 12 },
+    { x: 6, y: 13 },
+  ]);
+  g.fillStyle(0xf7f4ee, 1);
+  g.fillRoundedRect(5, 10, 12, 3, 1);
+  g.fillCircle(3, 13, 2.2);
+  g.fillStyle(0xf7f4ee, 1);
+  g.fillRect(18, 12, 1.6, 7);
+  g.fillCircle(17.4, 12.4, 1.5);
+  g.fillStyle(0xc42832, 1);
+  g.fillRect(18, 14, 1.6, 1.4);
+  g.fillRect(18, 17, 1.6, 1.4);
+  commit(g, 'map-token', 24, 24);
+}
+
 function drawJackMapToken(scene: Phaser.Scene, skin: SkinDef): void {
   const g = gfx(scene);
   const palette = skin.palette;
@@ -3224,6 +3297,9 @@ function drawMapToken(scene: Phaser.Scene, skin: SkinDef): void {
   switch (motif) {
     case 'jack-o-lantern':
       drawJackMapToken(scene, skin);
+      return;
+    case 'santa-hat':
+      drawSantaMapToken(scene, skin);
       return;
     case undefined:
       break;
