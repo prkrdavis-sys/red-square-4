@@ -402,12 +402,7 @@ function paintBossTrim(g: Phaser.GameObjects.Graphics, item: HeldItem, palette: 
       return;
     case 'candy-cane':
       g.fillStyle(0xf7f4ee, 1);
-      g.fillRoundedRect(8, 30, 32, 6, 3);
-      g.fillStyle(0x1f8a3a, 1);
-      g.fillCircle(13, 32, 2.2);
-      g.fillCircle(17, 33, 2);
-      g.fillStyle(0xd02028, 1);
-      g.fillCircle(15, 34, 1.4);
+      g.fillRoundedRect(8, 35, 32, 5, 2);
       return;
     default: {
       const neverItem: never = item;
@@ -514,13 +509,14 @@ function paintHeldItem(g: Phaser.GameObjects.Graphics, item: HeldItem, pose: Her
       return;
     case 'candy-cane':
       g.fillStyle(0xf7f4ee, 1);
-      g.fillRoundedRect(x + 1, y + 4, 3.4, 14, 1.4);
-      g.fillCircle(x + 0.2, y + 5, 3.1);
+      g.fillRoundedRect(x + 1, y + 6, 4, 20, 2);
+      g.fillCircle(x, y + 7, 3.6);
       g.fillStyle(0xc42832, 1);
-      g.fillRect(x + 1.2, y + 7, 3, 2.6);
-      g.fillRect(x + 1.2, y + 12.2, 3, 2.6);
+      g.fillRect(x + 1.3, y + 9, 3.4, 3);
+      g.fillRect(x + 1.3, y + 15, 3.4, 3);
+      g.fillRect(x + 1.3, y + 21, 3.4, 3);
       g.fillStyle(0xf7f4ee, 1);
-      g.fillCircle(x - 1.6, y + 3.4, 1.5);
+      g.fillCircle(x - 2.2, y + 5, 1.8);
       return;
     default: {
       const neverItem: never = item;
